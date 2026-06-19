@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#000000"/>
+  <rect x="40" y="150" width="432" height="70" fill="#00e5e5"/>
+  <text x="256" y="205" font-family="monospace" font-size="58" font-weight="bold"
+        text-anchor="middle" fill="#000000" letter-spacing="4">TELEBOLA</text>
+  <text x="256" y="330" font-family="monospace" font-size="120" font-weight="bold"
+        text-anchor="middle" fill="#ffe600">2-1</text>
+  <text x="256" y="410" font-family="monospace" font-size="40"
+        text-anchor="middle" fill="#21e421">&#9679; AO VIVO 72'</text>
+</svg>

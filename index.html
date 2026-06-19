@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="TELEBOLA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg">
+<title>TELEBOLA — Placar Teletexto do Futebol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#000000; --white:#ffffff; --yellow:#ffe600; --cyan:#00e5e5;
+    --green:#21e421; --magenta:#ff5cff; --red:#ff3b3b; --blue:#5a6bff;
+    --dim:#9a9a9a; --rowalt:#101010;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:#000 !important;color:#fff;color-scheme:dark;}
+  body{
+    font-family:'VT323','Courier New',monospace;
+    font-size:clamp(18px,5.2vw,25px);line-height:1.18;letter-spacing:.5px;
+    -webkit-font-smoothing:none;min-height:100vh;display:flex;justify-content:center;
+    text-shadow:0 0 2px currentColor;
+    padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+  }
+  .tv{width:100%;max-width:700px;background:#000;padding:8px 10px 0;display:flex;flex-direction:column;min-height:100vh;}
+  header.bar{display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap;border-bottom:2px solid var(--blue,#5a6bff);padding-bottom:2px;}
+  .brand{color:var(--cyan,#0ee);} .brand b{color:var(--yellow,#fe0);}
+  .pageno{color:var(--green,#1e1);}
+  .clock{color:#fff;font-variant-numeric:tabular-nums;}
+  @media (max-width:430px){ .clock .date{display:none;} }
+  .modebar{font-size:.74em;padding:2px 0;text-align:center;border-bottom:1px solid #1a1a1a;}
+  .modebar .live{color:var(--green,#1e1);} .modebar .demo{color:var(--yellow,#fe0);}
+  .titlebar{margin:6px 0 4px;color:#000;background:var(--cyan,#0ee);padding:2px 8px;font-size:1.3em;letter-spacing:2px;text-shadow:none;}
+  .titlebar.live{background:var(--green,#1e1);} .titlebar.tab{background:var(--yellow,#fe0);}
+  .titlebar.gol{background:var(--magenta,#f5f);} .titlebar.help{background:#fff;}
+  .sub{color:var(--yellow,#fe0);margin:2px 0 6px;}
+  main{flex:1 0 auto;padding:2px 0 14px;background:#000;}
+
+  /* ÍNDICE */
+  ul.index{list-style:none;margin:6px 0;padding:0;}
+  ul.index li{padding:5px 2px;cursor:pointer;display:flex;gap:9px;align-items:center;background:#000;}
+  ul.index li:hover,ul.index li:focus{background:#161616;outline:none;}
+  ul.index .trophy{flex:none;width:26px;height:26px;}
+  ul.index .n{color:var(--green,#1e1);width:2.6em;flex:none;}
+  ul.index .t{color:#fff;} ul.index li:hover .t{color:var(--yellow,#fe0);}
+  ul.index .liveball{margin-left:auto;flex:none;width:30px;height:22px;}
+  .roll{transform-origin:50% 50%;animation:roll 1.1s linear infinite;}
+  @keyframes roll{to{transform:rotate(360deg);}}
+  .runner{animation:run .5s steps(2) infinite;}
+  @keyframes run{50%{transform:translateY(-1px);}}
+
+  /* JOGOS / PLACAR */
+  .toggle{display:flex;gap:6px;margin:6px 0;}
+  .toggle button{font-family:inherit;font-size:.82em;border:1px solid #333;background:#0c0c0c;color:var(--dim);padding:4px 12px;cursor:pointer;text-shadow:none;}
+  .toggle button.on{background:var(--cyan);color:#000;border-color:var(--cyan);}
+  .group{color:var(--cyan,#0ee);margin:10px 0 2px;border-bottom:1px dotted #2a2a2a;}
+  .match{display:grid;grid-template-columns:20px 1fr 2.6em 1fr 20px;align-items:center;gap:4px;padding:5px 4px;background:#000;cursor:pointer;}
+  .match:nth-child(even){background:var(--rowalt,#101010);}
+  .match:hover{background:#1c1c1c;}
+  .match .cr{width:20px;height:20px;flex:none;}
+  .match .home{text-align:right;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .match .away{text-align:left;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .match .score{text-align:center;color:var(--yellow,#fe0);}
+  .match .meta{grid-column:1/-1;text-align:center;font-size:.78em;}
+  .meta .liveon{color:var(--green,#1e1);} .meta .ended{color:var(--dim,#9a9a9a);} .meta .soon{color:var(--cyan,#0ee);}
+  .blink{animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:.2;}}
+
+  /* TABELA */
+  table{width:100%;border-collapse:collapse;background:#000;font-size:.92em;}
+  thead th{color:var(--cyan,#0ee);text-align:right;padding:2px 2px;border-bottom:1px solid #2a2a2a;}
+  thead th.l{text-align:left;}
+  tbody td{padding:2px 2px;text-align:right;color:#fff;}
+  tbody td.pos{color:var(--green,#1e1);text-align:left;width:1.7em;}
+  tbody td.club{text-align:left;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  tbody td.club .cr{width:16px;height:16px;vertical-align:-3px;margin-right:3px;}
+  tbody td.pts{color:var(--yellow,#fe0);}
+  tbody tr:nth-child(even){background:var(--rowalt,#101010);}
+  tr.lib td.pos{box-shadow:inset 3px 0 0 var(--green,#1e1);}
+  tr.pre td.pos{box-shadow:inset 3px 0 0 #8aff8a;}
+  tr.sula td.pos{box-shadow:inset 3px 0 0 var(--cyan,#0ee);}
+  tr.reb td.pos{box-shadow:inset 3px 0 0 var(--red,#f33);}
+  .form{display:inline-flex;gap:1px;}
+  .form i{width:9px;height:9px;display:inline-block;border-radius:1px;}
+  .form .v{background:var(--green);} .form .e{background:var(--dim);} .form .d{background:var(--red);}
+  .legend{font-size:.76em;margin-top:8px;color:var(--dim,#9a9a9a);}
+  .legend .g{color:var(--green,#1e1);}.legend .p{color:#8aff8a;}.legend .c{color:var(--cyan,#0ee);}.legend .r{color:var(--red,#f33);}
+  .rules{margin-top:10px;font-size:.82em;color:#cfcfcf;border-top:1px solid #222;padding-top:6px;}
+  .rules h5{color:var(--yellow);margin:6px 0 2px;}
+  .rules ol{margin:2px 0;padding-left:1.3em;}
+  @media (max-width:520px){ .hidesm{display:none;} }
+
+  /* GRUPOS E CHAVE (copas) */
+  .gwrap{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;}
+  @media (max-width:560px){ .gwrap{grid-template-columns:1fr;} }
+  .gtitle{color:var(--cyan);margin:8px 0 1px;}
+  .gtab{font-size:.86em;} .gtab thead th{padding:1px 2px;} .gtab td{padding:1px 2px;}
+  .gtab tr.gq td.pos{box-shadow:inset 3px 0 0 var(--green);}
+  .gtab td.club .cr{width:14px;height:14px;vertical-align:-2px;margin-right:2px;}
+  .bphase{background:#0a0a0a;color:var(--yellow);padding:2px 6px;margin:10px 0 3px;letter-spacing:1px;border-left:3px solid var(--yellow);}
+  .bmatch{display:grid;grid-template-columns:18px 1fr 3em 1fr 18px;gap:4px;align-items:center;padding:3px 2px;}
+  .bmatch:nth-child(even){background:var(--rowalt);}
+  .bmatch .cr{width:18px;height:18px;}
+  .bmatch .bt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfcfcf;}
+  .bmatch .bt.l{text-align:right;} .bmatch .bt.r{text-align:left;}
+  .bmatch .bt.bw{color:#fff;font-weight:bold;}
+  .bmatch .bs{text-align:center;color:var(--yellow);font-size:.9em;}
+  .scorer{display:grid;grid-template-columns:1.9em 1fr auto;gap:8px;padding:3px 4px;align-items:baseline;background:#000;}
+  .scorer:nth-child(even){background:var(--rowalt,#101010);}
+  .scorer .r{color:var(--green,#1e1);} .scorer .who b{color:#fff;}
+  .scorer .who span{color:var(--dim,#9a9a9a);font-size:.82em;} .scorer .g{color:var(--yellow,#fe0);}
+
+  /* DETALHE */
+  .back{color:var(--red,#f33);cursor:pointer;display:inline-block;margin:2px 0 4px;}
+  .back:hover{color:var(--yellow,#fe0);}
+  .dscore{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;background:#0a0a0a;border:1px solid #222;padding:8px 4px;margin:4px 0;overflow:hidden;}
+  .dscore .side{display:flex;flex-direction:column;align-items:center;gap:3px;}
+  .dscore .side .cr{width:40px;height:40px;}
+  .dscore .side .nm{color:#fff;text-align:center;font-size:.92em;}
+  .dscore .fans{height:34px;}
+  .dscore .pl{color:var(--yellow,#fe0);text-align:center;font-size:1.9em;line-height:1;}
+  .dscore .st{grid-column:1/-1;text-align:center;font-size:.8em;}
+  .goalpop{animation:goalpop .9s ease;}
+  @keyframes goalpop{0%,100%{transform:translateY(0);}25%{transform:translateY(-7px);}50%{transform:translateY(0);}75%{transform:translateY(-4px);}}
+
+  /* CAMPO TÁTICO */
+  .pitchwrap{margin:8px 0;}
+  .pitch{width:100%;max-width:360px;display:block;margin:0 auto;background:#062b0f;border:1px solid #0c5a23;}
+  .schemerow{display:flex;justify-content:space-around;font-size:.8em;color:var(--cyan);margin:4px 0;}
+
+  .feed{margin:8px 0;}
+  .ev{display:grid;grid-template-columns:2.4em 1.7em 1fr;gap:6px;padding:3px 2px;align-items:baseline;background:#000;}
+  .ev:nth-child(even){background:var(--rowalt,#101010);}
+  .ev .m{color:var(--green,#1e1);text-align:right;}
+  .ev .ic{text-align:center;}
+  .ev .d{color:#fff;} .ev .d.right{color:var(--cyan,#0ee);}
+
+  .lineups{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+  @media (max-width:520px){ .lineups{grid-template-columns:1fr;} }
+  .ll h4{margin:6px 0 3px;color:var(--cyan,#0ee);border-bottom:1px dotted #2a2a2a;display:flex;align-items:center;gap:6px;}
+  .ll h4 .cr{width:20px;height:20px;}
+  .ll .tec{color:var(--magenta);font-size:.82em;margin:3px 0 6px;}
+  .ll .lbl{color:var(--magenta,#f5f);font-size:.8em;margin-top:6px;}
+  .player{display:flex;align-items:center;gap:7px;padding:2px 0;}
+  .player .jersey{width:26px;height:26px;flex:none;}
+  .player .pdata{display:flex;flex-direction:column;line-height:1.05;min-width:0;}
+  .player .pname{color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .player .ppos{color:var(--dim);font-size:.7em;}
+  .player.bench .pname{color:#cfcfcf;}
+  .picons{display:inline-flex;gap:3px;margin-left:4px;vertical-align:middle;}
+  .ic-card{width:8px;height:11px;display:inline-block;border-radius:1px;vertical-align:-1px;}
+  .ic-am{background:var(--yellow);} .ic-ver{background:var(--red);}
+  .ic-sub-in{color:var(--green);} .ic-sub-out{color:var(--red);}
+  .ic-assist{color:var(--cyan);font-size:.8em;border:1px solid var(--cyan);border-radius:50%;padding:0 3px;}
+
+  .help p{margin:8px 0;color:#fff;} .help b{color:var(--yellow,#fe0);}
+  .help code,.help pre{font-family:inherit;color:var(--green,#1e1);}
+  .help pre{background:#0c0c0c;border-left:3px solid var(--green,#1e1);padding:8px 10px;white-space:pre-wrap;font-size:.82em;overflow:auto;}
+  .help a{color:var(--cyan,#0ee);}
+  .btn{font-family:inherit;font-size:.9em;background:var(--cyan,#0ee);color:#000;border:none;padding:6px 12px;cursor:pointer;text-shadow:none;margin:4px 0;}
+  .note{color:var(--dim,#9a9a9a);font-size:.8em;margin-top:10px;}
+
+  nav.fastext{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 0 12px;position:sticky;bottom:0;background:#000;border-top:2px solid #1a1a1a;}
+  nav.fastext button{font-family:inherit;font-size:.84em;border:none;color:#000;padding:8px 4px;cursor:pointer;text-shadow:none;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  nav.fastext .fred{background:var(--red,#f33);} nav.fastext .fgrn{background:var(--green,#1e1);}
+  nav.fastext .fyel{background:var(--yellow,#fe0);} nav.fastext .fcya{background:var(--cyan,#0ee);}
+  nav.fastext button[aria-current="true"]{box-shadow:inset 0 0 0 3px #000,inset 0 0 0 5px #fff;}
+  .crt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(rgba(0,0,0,0) 0 2px, rgba(0,0,0,.22) 2px 3px);}
+  /* escudos: tamanho padrão (corrige escudo gigante na artilharia) */
+  .cr{width:18px;height:18px;flex:none;vertical-align:-3px;}
+  img.cr{object-fit:contain;}
+  .crbig{width:44px;height:44px;}
+  .scorer .who .cr{vertical-align:-3px;margin-right:3px;}
+  /* destaque do gol */
+  .goalmark{display:inline-flex;align-items:center;gap:1px;background:rgba(33,228,33,.18);border:1px solid var(--green);border-radius:9px;padding:0 4px;text-shadow:none;}
+  .goalmark b{color:var(--green);font-size:.78em;}
+  .golrow{box-shadow:inset 4px 0 0 var(--green);}
+  .goltxt{color:var(--yellow);font-weight:bold;}
+  /* animação de GOL! sobre o placar */
+  .dscore{position:relative;}
+  .golflash{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(0,0,0,.74);pointer-events:none;animation:golflash 1.9s ease forwards;}
+  .golflash .gbig{color:var(--green);font-size:2.1em;letter-spacing:4px;display:flex;align-items:center;gap:8px;text-shadow:0 0 6px var(--green);}
+  .golflash .gname{color:#fff;font-size:1.15em;}
+  @keyframes golflash{0%{opacity:0;transform:scale(.6);}12%{opacity:1;transform:scale(1.15);}28%{transform:scale(1);}82%{opacity:1;}100%{opacity:0;}}
+  .pl.pulse{animation:plpulse .9s ease;}
+  @keyframes plpulse{0%,100%{transform:scale(1);}45%{transform:scale(1.35);color:var(--green);}}
+  @media (prefers-reduced-motion:reduce){ .blink,.roll,.runner,.goalpop,.pl.pulse{animation:none;} .golflash{display:none;} }
+  noscript{display:block;color:var(--yellow,#fe0);padding:20px 4px;}
+</style>
+</head>
+<body class="crt">
+  <div class="tv">
+    <header class="bar">
+      <div class="brand">P<span class="pageno" id="pageno">100</span> <b>TELEBOLA</b></div>
+      <div class="clock" id="clock"><span class="date"></span> <span class="time"></span></div>
+    </header>
+    <div class="modebar" id="modebar"></div>
+    <main id="screen" aria-live="polite"><noscript>Abra no navegador (Chrome/Safari) com JavaScript ativado.</noscript></main>
+    <nav class="fastext" aria-label="Navegação">
+      <button class="fred" data-go="index">100 ÍNDICE</button>
+      <button class="fgrn" data-go="jogos">301 JOGOS</button>
+      <button class="fyel" data-go="tabela">320 TABELA</button>
+      <button class="fcya" data-go="artilheiros">360 GOLS</button>
+    </nav>
+  </div>
+<script>
+/* ===================== CONFIG ===================== */
+const COMP_IDS = { serieA:10, copaBR:null, copaMundo:null, libertadores:null, sula:null };
+const TIPO = { serieA:"liga", serieB:"liga", serieC:"liga", copaBR:"copa", copaMundo:"copa", libertadores:"copa", sula:"copa" };
+const NOME = { serieA:"Brasileirão Série A", serieB:"Brasileirão Série B", serieC:"Brasileirão Série C",
+  copaBR:"Copa do Brasil", copaMundo:"Copa do Mundo", libertadores:"Libertadores", sula:"Sul-Americana" };
+const ACCENT = { serieA:"#ffe600", serieB:"#00e5e5", serieC:"#ff5cff", copaBR:"#5a9bff", copaMundo:"#ffd54a", libertadores:"#ffcf33", sula:"#ff7a33" };
+const ORDEM_COMP = ["serieA","serieB","serieC","copaBR","copaMundo","libertadores","sula"];
+
+const API="/api/futebol?path=";
+async function apiGet(path){ const r=await fetch(API+encodeURIComponent(path)); if(!r.ok){const t=await r.text().catch(()=>"");throw new Error("HTTP "+r.status+" "+t.slice(0,120));} return r.json(); }
+
+/* ===================== CORES DOS CLUBES ===================== */
+const CLUBE = {
+ "Flamengo":["#d2222a","#141414","FLA"],"Palmeiras":["#0a6b3b","#ffffff","PAL"],"Cruzeiro":["#1b3a8b","#ffffff","CRU"],
+ "Botafogo":["#161616","#ffffff","BOT"],"Bahia":["#1a64c0","#e2231a","BAH"],"Fortaleza":["#1b4fa0","#e2231a","FOR"],
+ "São Paulo":["#e2231a","#141414","SAO"],"Internacional":["#d2222a","#ffffff","INT"],"Corinthians":["#161616","#ffffff","COR"],
+ "Atlético-MG":["#161616","#ffffff","CAM"],"Fluminense":["#7a1f3d","#0a6b3b","FLU"],"Grêmio":["#1f6fd0","#141414","GRE"],
+ "Vasco":["#161616","#ffffff","VAS"],"Bragantino":["#e2231a","#ffffff","RBB"],"Santos":["#eaeaea","#141414","SAN"],
+ "Ceará":["#161616","#ffffff","CEA"],"Vitória":["#d2222a","#141414","VIT"],"Juventude":["#0a8a3b","#ffffff","JUV"],
+ "Mirassol":["#f5c518","#0a6b3b","MIR"],"Sport":["#d2222a","#141414","SPT"],
+ "Goiás":["#0a8a3b","#ffffff","GOI"],"Coritiba":["#0a6b3b","#ffffff","CFC"],"Novorizontino":["#1a2a6c","#f5c518","NOV"],
+ "Athletic-MG":["#161616","#f5c518","ATH"],"Chapecoense":["#0a8a3b","#ffffff","CHA"],"Cuiabá":["#f5c518","#0a8a3b","CUI"],
+ "Avaí":["#1a64c0","#ffffff","AVA"],"América-MG":["#0a8a3b","#141414","AME"],"Vila Nova":["#0a8a3b","#d2222a","VIL"],
+ "Operário":["#161616","#f5c518","OPE"],"CRB":["#d2222a","#141414","CRB"],"Criciúma":["#f5c518","#141414","CRI"],
+ "Remo":["#1a3a8b","#ffffff","REM"],"Ferroviária":["#d2222a","#ffffff","FER"],"São Bernardo":["#161616","#f5c518","SBE"],
+ "Náutico":["#d2222a","#ffffff","NAU"],"Brusque":["#1a3a8b","#d2222a","BRU"],"Ypiranga":["#d2222a","#ffffff","YPI"],
+ "Londrina":["#1a3a8b","#ffffff","LON"],"ABC":["#161616","#ffffff","ABC"],"Floresta":["#0a8a3b","#141414","FLO"],
+ "Confiança":["#1a3a8b","#d2222a","CON"],"Tombense":["#1a8a4f","#ffffff","TOM"],"Caxias":["#1a3a8b","#d2222a","CAX"],
+ "Athletico-PR":["#d2231a","#141414","CAP"],
+ "Brasil":["#f5c518","#0a8a3b","BRA"],"Sérvia":["#c0202a","#1a3a8b","SRB"],"França":["#1a3a8b","#d2222a","FRA"],
+ "Inglaterra":["#eaeaea","#1a3a8b","ENG"],"Argentina":["#5ec3e8","#ffffff","ARG"],"México":["#0a6b3b","#d2222a","MEX"],
+ "River Plate":["#eaeaea","#d2222a","RIV"],"Boca Juniors":["#16357a","#f5c518","BOC"],"Racing":["#5ec3e8","#ffffff","RAC"],
+ "Lanús":["#7a1f2b","#ffffff","LAN"]
+};
+function sig(n){ const c=CLUBE[n]; if(c)return c[2]; return (n||"?").replace(/[^A-Za-zÀ-ÿ]/g,"").slice(0,3).toUpperCase(); }
+function cores(n){ return CLUBE[n]||["#3a3a3a","#9a9a9a",sig(n)]; }
+function txtOn(hex){ const h=hex.replace('#',''); const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16); return (0.299*r+0.587*g+0.114*b)>150?'#000':'#fff'; }
+
+/* ===================== SVGs ===================== */
+function crestSVG(name, cls){ const [c1,c2]=cores(name);
+  return '<svg class="'+(cls||'cr')+'" viewBox="0 0 40 46" aria-hidden="true">'+
+    '<path d="M5 3 H35 V25 C35 37 20 43 20 43 C20 43 5 37 5 25 Z" fill="'+c1+'"/>'+
+    '<path d="M5 3 H35 V9 H5 Z" fill="'+c2+'"/>'+
+    '<rect x="5" y="17" width="30" height="12.5" fill="rgba(0,0,0,.6)"/>'+
+    '<text x="20" y="26.7" font-family="monospace" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#fff">'+sig(name)+'</text>'+
+    '<path d="M5 3 H35 V25 C35 37 20 43 20 43 C20 43 5 37 5 25 Z" fill="none" stroke="#000" stroke-width="2"/></svg>'; }
+function badge(name,url,cls){ if(url) return '<img class="'+(cls||'cr')+'" src="'+url+'" alt="" loading="lazy">'; return crestSVG(name,cls); }
+function shirtSVG(num,name){ const [c1,c2]=cores(name), tc=txtOn(c1);
+  return '<svg class="jersey" viewBox="0 0 32 32" aria-hidden="true">'+
+    '<path d="M11 3 L4 8 L7 13 L10 11 V29 H22 V11 L25 13 L28 8 L21 3 Q16 7 11 3 Z" fill="'+c1+'" stroke="#000" stroke-width="1"/>'+
+    '<path d="M11 3 Q16 7 21 3 L19 6 Q16 8 13 6 Z" fill="'+c2+'"/>'+
+    '<text x="16" y="24" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle" fill="'+tc+'">'+num+'</text></svg>'; }
+function fansSVG(name,id,flip){ const [c1]=cores(name);
+  return '<svg class="fans" id="'+id+'" viewBox="0 0 90 34" preserveAspectRatio="xMidYMax meet" aria-hidden="true"'+(flip?' style="transform:scaleX(-1)"':'')+'>'+
+    '<g fill="'+c1+'" stroke="#000" stroke-width=".6">'+
+    [6,20,34,48,62,76].map((x,i)=>{const h=[8,3,9,4,7,5][i];return '<circle cx="'+x+'" cy="'+(18-h)+'" r="4"/><path d="M'+(x-5)+' 34 V'+(20-h)+' Q'+x+' '+(12-h)+' '+(x+5)+' '+(20-h)+' V34 Z"/><path d="M'+(x-4)+' '+(20-h)+' l-3 -6 M'+(x+4)+' '+(20-h)+' l3 -6" stroke-width="1.6" fill="none"/>';}).join('')+
+    '</g></svg>'; }
+function trophySVG(compKey){ const a=ACCENT[compKey]||'#ffcf33'; const liga=TIPO[compKey]==='liga';
+  if(liga) return '<svg class="trophy" viewBox="0 0 32 32"><path d="M6 3 H26 V14 Q26 26 16 30 Q6 26 6 14 Z" fill="'+a+'" stroke="#000" stroke-width="1.4"/><text x="16" y="19" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">'+(compKey==='serieA'?'A':compKey==='serieB'?'B':'C')+'</text></svg>';
+  return '<svg class="trophy" viewBox="0 0 32 32"><path d="M10 4 H22 V9 Q22 16 16 17 Q10 16 10 9 Z" fill="'+a+'" stroke="#000" stroke-width="1.2"/><path d="M10 6 H4 Q4 12 10 12 M22 6 H28 Q28 12 22 12" fill="none" stroke="'+a+'" stroke-width="1.6"/><rect x="14" y="17" width="4" height="6" fill="'+a+'"/><rect x="10" y="23" width="12" height="3" fill="'+a+'" stroke="#000" stroke-width="1"/></svg>'; }
+function ballSVG(){ return '<svg class="liveball" viewBox="0 0 30 22"><g class="roll" style="transform-box:fill-box"><circle cx="9" cy="11" r="7" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M9 5 l3 3 -1.5 4 h-3 L6 8 Z" fill="#000"/></g><text x="20" y="15" font-family="monospace" font-size="9" fill="#21e421">&#9654;</text></svg>'; }
+
+/* formação -> posições no meio-campo (x:0..100 esq->dir, y:0 gol próprio ->100 ataque) */
+function posicoes(form){
+  const linhas=(form||"4-3-3").split('-').map(Number); const out=[{x:50,y:6,label:'GOL',idx:0}]; let idx=1;
+  const nL=linhas.length;
+  const rotulos = nL===2?['DEF','ATA']: nL===3?['DEF','MEI','ATA']: nL===4?['DEF','VOL','MEI','ATA']:['DEF','VOL','MEI','MEI','ATA'];
+  linhas.forEach((c,li)=>{ const y=22+li*(72/Math.max(1,nL-1)); 
+    for(let k=0;k<c;k++){ const x = c===1?50: 14+k*(72/(c-1));
+      let lab=rotulos[li]||'MEI';
+      if(li===0 && c>=4){ lab=(k===0||k===c-1)?'LAT':'ZAG'; }
+      out.push({x,y,label:lab,idx:idx++}); } });
+  return out.slice(0,11);
+}
+
+/* ===================== DEMO (fallback) ===================== */
+function J(o){ o.eventos=o.eventos||[]; o.useEventos=true; return o; }
+function L(form,tec,tit,res){ return {form,tec,tit,res:res||[]}; }
+const DEMO = {
+ serieA:{rodada:13, jogos:[
+   J({id:"A1",casa:"Flamengo",fora:"Palmeiras",status:"live",min:72,
+     esc:{casa:L("4-2-3-1","Filipe Luís",["Rossi","Wesley","Léo Ortiz","Léo Pereira","Ayrton Lucas","Pulgar","Gerson","Luiz Araújo","De Arrascaeta","Bruno Henrique","Pedro"],["M. Cunha","Varela","Alex Sandro","Cebolinha","Plata"]),
+          fora:L("4-2-3-1","Abel Ferreira",["Weverton","Marcos Rocha","G. Gómez","Murilo","Piquerez","A. Moreno","Richard Ríos","Estêvão","Raphael Veiga","Felipe Anderson","Vitor Roque"],["Lomba","Mayke","Zé Rafael","Maurício","Flaco López"])},
+     eventos:[{min:18,tipo:"gol",time:"casa",jogador:"Pedro",assist:"De Arrascaeta"},{min:34,tipo:"am",time:"fora",jogador:"G. Gómez"},
+       {min:41,tipo:"gol",time:"fora",jogador:"Vitor Roque",assist:"Estêvão"},{min:55,tipo:"sub",time:"fora",sai:"Felipe Anderson",entra:"Maurício"},
+       {min:63,tipo:"gol",time:"casa",jogador:"Bruno Henrique",assist:"Luiz Araújo"},{min:70,tipo:"am",time:"casa",jogador:"Pulgar"},
+       {min:76,tipo:"sub",time:"casa",sai:"Luiz Araújo",entra:"Cebolinha"},{min:84,tipo:"am",time:"fora",jogador:"Murilo"}]}),
+   J({id:"A2",casa:"Corinthians",fora:"São Paulo",status:"live",min:38,
+     esc:{casa:L("4-2-3-1","Dorival Júnior",["Hugo Souza","Matheuzinho","Félix Torres","Cacá","Hugo","Raniele","J. Martínez","Á. Romero","Garro","Memphis","Yuri Alberto"],["Donelli","A. Ramalho","B. Bidon","Coronado","Talles"]),
+          fora:L("4-4-2","Hernán Crespo",["Rafael","Igor Vinícius","Arboleda","Alan Franco","Wendell","Pablo Maia","Bobadilla","Lucas Moura","Oscar","Ferreira","Calleri"],["Jandrei","Rafinha","L. Gustavo","Erick","A. Silva"])},
+     eventos:[{min:22,tipo:"am",time:"casa",jogador:"Raniele"},{min:31,tipo:"am",time:"fora",jogador:"Bobadilla"},
+       {min:52,tipo:"gol",time:"casa",jogador:"Yuri Alberto",assist:"Memphis"},{min:66,tipo:"gol",time:"fora",jogador:"Calleri",assist:"Lucas Moura"},
+       {min:74,tipo:"sub",time:"casa",sai:"Á. Romero",entra:"Talles"},{min:80,tipo:"ver",time:"fora",jogador:"Bobadilla"}]}),
+   J({id:"A3",casa:"Cruzeiro",fora:"Sport",status:"fim",
+     esc:{casa:L("4-3-3","Leonardo Jardim",["Cássio","William","F. Bruno","Villalba","Marlon","L. Romero","Walace","M. Pereira","Wanderson","Kaio Jorge","Rafael Elias"],[]),
+          fora:L("4-4-2","Daniel Paulista",["Caíque","Hereda","R. Thyere","Chico","I. Cariús","Fabinho","Du Queiroz","Lucas Lima","Barletta","Romarinho","G. Coutinho"],[])},
+     eventos:[{min:9,tipo:"gol",time:"casa",jogador:"Kaio Jorge",assist:"M. Pereira"},{min:33,tipo:"gol",time:"casa",jogador:"Rafael Elias"},{min:70,tipo:"gol",time:"casa",jogador:"Kaio Jorge",assist:"Wanderson"}]}),
+   J({id:"A5",casa:"Botafogo",fora:"Vasco",status:"agenda",hora:"19:30",dia:"Hoje"}),
+   J({id:"A6",casa:"Bahia",fora:"Fortaleza",status:"agenda",hora:"21:00",dia:"Hoje"}),
+ ], passados:[
+   J({id:"A101",casa:"Palmeiras",fora:"Botafogo",status:"fim",dia:"Rodada 12",
+     eventos:[{min:24,tipo:"gol",time:"casa",jogador:"Estêvão",assist:"Raphael Veiga"},{min:77,tipo:"gol",time:"casa",jogador:"Flaco López"}]}),
+   J({id:"A102",casa:"Vasco",fora:"Flamengo",status:"fim",dia:"Rodada 12",
+     eventos:[{min:12,tipo:"gol",time:"fora",jogador:"Pedro"},{min:59,tipo:"gol",time:"casa",jogador:"Vegetti"},{min:88,tipo:"gol",time:"fora",jogador:"Bruno Henrique",assist:"Gerson"}]}),
+   J({id:"A103",casa:"São Paulo",fora:"Bahia",status:"fim",dia:"Rodada 12",
+     eventos:[{min:40,tipo:"gol",time:"casa",jogador:"Calleri"}]}),
+ ], tabela:[
+   ["Flamengo",28,12,9,1,2,24,10,"vvevv"],["Palmeiras",27,12,8,3,1,22,9,"vvvev"],["Cruzeiro",25,12,7,4,1,19,8,"evvvd"],["Botafogo",23,12,7,2,3,20,13,"vdvev"],
+   ["Bahia",21,12,6,3,3,18,14,"vevdv"],["Fortaleza",20,12,6,2,4,16,13,"dvvde"],["São Paulo",19,12,5,4,3,15,12,"evdvv"],["Internacional",18,12,5,3,4,14,13,"vdevd"],
+   ["Corinthians",17,12,4,5,3,16,15,"eevdv"],["Atlético-MG",16,12,4,4,4,15,15,"deedv"],["Fluminense",16,12,4,4,4,14,15,"vdeed"],["Grêmio",15,12,4,3,5,13,16,"dvdev"],
+   ["Vasco",14,12,3,5,4,15,17,"eddev"],["Bragantino",14,12,4,2,6,13,17,"dvddv"],["Santos",13,12,3,4,5,12,16,"dedve"],["Ceará",13,12,3,4,5,11,15,"edvdd"],
+   ["Vitória",11,12,2,5,5,10,18,"deded"],["Juventude",10,12,2,4,6,9,19,"ddedd"],["Mirassol",9,12,2,3,7,10,21,"ddvdd"],["Sport",7,12,1,4,7,8,23,"ddddd"],
+ ], artilheiros:[["Pedro","Flamengo",11],["Vitor Roque","Palmeiras",9],["Kaio Jorge","Cruzeiro",9],["Yuri Alberto","Corinthians",8],["Calleri","São Paulo",7]],
+   regras:{vagas:[["1º a 4º","Libertadores (fase de grupos)"],["5º a 6º","Pré-Libertadores"],["7º a 12º","Sul-Americana"],["17º a 20º","Rebaixamento à Série B"]],
+     desempate:["Número de vitórias","Saldo de gols","Gols pró","Confronto direto","Menos cartões (fair play)","Sorteio"]}},
+
+ serieB:{rodada:12, jogos:[
+   J({id:"B1",casa:"Goiás",fora:"Coritiba",status:"live",min:61,
+     esc:{casa:L("4-3-3","Vagner Mancini",["Tadeu","Maguinho","Edu","L. Halter","Sander","Juninho","Marcão","Wesley","Anderson","Paulo Baya","Pedrão"],["Zé Carlos","Régis","Vinícius","Welliton"]),
+          fora:L("4-2-3-1","Jorginho",["Pó","Bruno Melo","Maurício","Jamerson","Zeca","S. Gómez","Wallisson","Iury","Robson","Sebá","L. Ronier"],["Brenno","Maicon","Josué","Dellatorre"])},
+     eventos:[{min:20,tipo:"gol",time:"casa",jogador:"Paulo Baya",assist:"Wesley"},{min:44,tipo:"gol",time:"casa",jogador:"Pedrão",assist:"Sander"},{min:57,tipo:"sub",time:"fora",sai:"Iury",entra:"Dellatorre"}]}),
+   J({id:"B3",casa:"Chapecoense",fora:"Cuiabá",status:"agenda",hora:"20:00",dia:"Hoje"}),
+ ], passados:[ J({id:"B101",casa:"Coritiba",fora:"Avaí",status:"fim",dia:"Rodada 11",eventos:[{min:33,tipo:"gol",time:"casa",jogador:"Robson"},{min:70,tipo:"gol",time:"casa",jogador:"Sebá"}]}) ],
+   tabela:[
+   ["Goiás",26,12,8,2,2,20,9,"vvevv"],["Novorizontino",24,12,7,3,2,18,10,"vevvd"],["Coritiba",22,12,6,4,2,16,9,"vvedv"],["Chapecoense",21,12,6,3,3,17,12,"dvvev"],
+   ["Athletic-MG",19,12,5,4,3,14,11,"evdvv"],["Cuiabá",19,12,5,4,3,15,13,"vdeev"],["Avaí",17,12,5,2,5,13,13,"dvdvd"],["América-MG",16,12,4,4,4,14,14,"eevdd"],
+   ["Vila Nova",15,12,4,3,5,12,14,"dvedd"],["Operário",14,12,3,5,4,11,13,"eedvd"],["CRB",13,12,3,4,5,12,16,"dedev"],["Criciúma",12,12,3,3,6,10,16,"dddev"],
+ ], artilheiros:[["Paulo Baya","Goiás",8],["Waguininho","Novorizontino",7],["Dellatorre","Coritiba",6]],
+   regras:{vagas:[["1º a 4º","Acesso à Série A"],["17º a 20º","Rebaixamento à Série C"]],
+     desempate:["Número de vitórias","Saldo de gols","Gols pró","Confronto direto","Menos cartões","Sorteio"]}},
+
+ serieC:{rodada:9, jogos:[
+   J({id:"C1",casa:"Remo",fora:"Náutico",status:"live",min:50,
+     esc:{casa:L("4-4-2","António Oliveira",["M. Rangel","Ligger","Reniê","Kuscevic","Marcos Jr","Pavani","Jaderson","F. Vizeu","P. Castro","Echaporã","P. Rocha"],["Vinícius","Raimar","Sary","Janderson"]),
+          fora:L("4-3-3","Hélio dos Anjos",["Muriel","Arnaldo","Rayan","Wellington","D. Matos","Marcos Jr","Vinícius","Berguinho","P. Allan","P. Sérgio","H. Borges"],["Léo Lang","Kayon","Robinho","J. Tavares"])},
+     eventos:[{min:27,tipo:"gol",time:"casa",jogador:"F. Vizeu",assist:"P. Rocha"},{min:45,tipo:"am",time:"fora",jogador:"Rayan"}]}),
+   J({id:"C3",casa:"Ypiranga",fora:"Brusque",status:"agenda",hora:"19:00",dia:"Hoje"}),
+ ], passados:[ J({id:"C101",casa:"Náutico",fora:"ABC",status:"fim",dia:"Rodada 8",eventos:[{min:55,tipo:"gol",time:"casa",jogador:"H. Borges"}]}) ],
+   tabela:[
+   ["Remo",19,9,6,1,2,15,7,"vvevd"],["Ferroviária",18,9,5,3,1,13,6,"evvve"],["São Bernardo",16,9,5,1,3,12,9,"vdvdv"],["Náutico",15,9,4,3,2,11,8,"vevvd"],
+   ["Brusque",14,9,4,2,3,10,9,"dvevd"],["Ypiranga",13,9,3,4,2,9,8,"eevdv"],["Londrina",12,9,3,3,3,10,10,"deedv"],["ABC",11,9,3,2,4,9,11,"dvded"],
+   ["Floresta",9,9,2,3,4,8,12,"deded"],["Confiança",7,9,1,4,4,6,11,"eeddd"],["Tombense",6,9,1,3,5,7,14,"dddee"],["Caxias",5,9,1,2,6,6,15,"ddddv"],
+ ], artilheiros:[["F. Vizeu","Remo",6],["B. Mezenga","Ferroviária",5],["Davó","São Bernardo",4]],
+   regras:{vagas:[["1º a 4º","Acesso à Série B"],["1º a 8º","Avançam ao quadrangular final"],["17º a 20º","Rebaixamento à Série D"]],
+     desempate:["Número de vitórias","Saldo de gols","Gols pró","Confronto direto","Menos cartões","Sorteio"]}},
+
+ copaBR:{jogos:[
+   J({id:"CB1",casa:"Flamengo",fora:"Bahia",status:"live",min:66,fase:"Quartas · Ida",
+     esc:{casa:L("4-2-3-1","Filipe Luís",["Rossi","Wesley","Léo Ortiz","Léo Pereira","Ayrton Lucas","Pulgar","Gerson","Luiz Araújo","De Arrascaeta","Plata","Pedro"],["M. Cunha","Alex Sandro","Cebolinha","B. Henrique"]),
+          fora:L("4-3-3","Rogério Ceni",["M. Felipe","S. Arias","Kanu","G. Xavier","L. Juba","C. Alexandre","Rezende","E. Ribeiro","Jean Lucas","Ademir","Lucho Rodríguez"],["Adriel","Gilberto","Cauly","Everaldo"])},
+     eventos:[{min:12,tipo:"gol",time:"casa",jogador:"Pedro",assist:"Gerson"},{min:39,tipo:"gol",time:"fora",jogador:"Lucho Rodríguez",assist:"E. Ribeiro"},{min:55,tipo:"am",time:"fora",jogador:"Kanu"},{min:81,tipo:"gol",time:"casa",jogador:"De Arrascaeta",penalti:true}]}),
+   J({id:"CB3",casa:"Palmeiras",fora:"Athletico-PR",status:"agenda",hora:"21:30",dia:"Amanhã",fase:"Quartas · Ida"}),
+ ], passados:[ J({id:"CB101",casa:"Corinthians",fora:"Grêmio",status:"fim",dia:"Oitavas · Volta",eventos:[{min:30,tipo:"gol",time:"casa",jogador:"Yuri Alberto"},{min:62,tipo:"gol",time:"casa",jogador:"Memphis",assist:"Garro"}]}) ],
+   artilheiros:[["Pedro","Flamengo",6],["Kaio Jorge","Cruzeiro",5],["Yuri Alberto","Corinthians",4]],
+   regras:{vagas:[["Campeão","Vaga na Libertadores + premiação"],["Formato","Mata-mata ida e volta até a final"]],
+     desempate:["Saldo nos dois jogos","Gols fora não valem dobro","Decisão por pênaltis"]}},
+
+ copaMundo:{jogos:[
+   J({id:"CM1",casa:"Brasil",fora:"Sérvia",status:"live",min:58,fase:"Grupo G",
+     esc:{casa:L("4-3-3","Ancelotti",["Alisson","Danilo","Marquinhos","G. Magalhães","Wendell","B. Guimarães","Paquetá","Rodrygo","Estêvão","Vinícius Jr","Richarlison"],["Bento","Militão","Gerson","Raphinha","Endrick"]),
+          fora:L("3-4-1-2","D. Stojković",["Vanja","Veljković","Milenković","Pavlović","Živković","Lukić","Gudelj","Kostić","Tadić","Mitrović","Vlahović"],["Rajković","Samardžić","Jović","Ilić"])},
+     eventos:[{min:27,tipo:"gol",time:"casa",jogador:"Richarlison",assist:"Vinícius Jr"},{min:40,tipo:"am",time:"fora",jogador:"Gudelj"},{min:64,tipo:"gol",time:"casa",jogador:"Vinícius Jr",assist:"Rodrygo"},{min:83,tipo:"gol",time:"casa",jogador:"Endrick",assist:"Raphinha"}]}),
+   J({id:"CM3",casa:"França",fora:"Inglaterra",status:"agenda",hora:"16:00",dia:"Amanhã",fase:"Grupo C"}),
+ ], passados:[ J({id:"CM101",casa:"Argentina",fora:"México",status:"fim",dia:"Grupo D",eventos:[{min:33,tipo:"gol",time:"casa",jogador:"Messi"},{min:71,tipo:"gol",time:"casa",jogador:"L. Martínez"}]}) ],
+   artilheiros:[["Richarlison","Brasil",4],["Messi","Argentina",3],["Kane","Inglaterra",2]],
+   regras:{vagas:[["1º e 2º do grupo","Avançam às oitavas"],["Melhores 3º colocados","Podem avançar"]],
+     desempate:["Pontos","Saldo de gols","Gols marcados","Confronto direto","Fair play","Sorteio FIFA"]}},
+
+ libertadores:{jogos:[
+   J({id:"LB1",casa:"Flamengo",fora:"River Plate",status:"live",min:54,fase:"Oitavas · Ida",
+     esc:{casa:L("4-2-3-1","Filipe Luís",["Rossi","Wesley","Léo Ortiz","Léo Pereira","Ayrton Lucas","Pulgar","Gerson","Luiz Araújo","De Arrascaeta","Plata","Pedro"],["M. Cunha","Varela","Cebolinha","B. Henrique"]),
+          fora:L("4-3-3","Gallardo",["Armani","Montiel","Martínez Quarta","Paulo Díaz","Acuña","Aliendro","Kranevitter","Nacho Fernández","Mastantuono","Borja","Colidio"],["Lavezzi","Galoppo","Driussi","Solari"])},
+     eventos:[{min:21,tipo:"gol",time:"casa",jogador:"Pedro",assist:"De Arrascaeta"},{min:48,tipo:"am",time:"fora",jogador:"Paulo Díaz"}]}),
+   J({id:"LB3",casa:"Palmeiras",fora:"Boca Juniors",status:"agenda",hora:"21:30",dia:"Amanhã",fase:"Oitavas · Ida"}),
+ ], passados:[ J({id:"LB101",casa:"Boca Juniors",fora:"Fluminense",status:"fim",dia:"Oitavas · Ida",eventos:[{min:66,tipo:"gol",time:"casa",jogador:"Cavani"}]}) ],
+   artilheiros:[["Pedro","Flamengo",5],["Borja","River Plate",4],["Cavani","Boca Juniors",3]],
+   regras:{vagas:[["Campeão","Título + vaga no Mundial de Clubes"],["Formato","Mata-mata ida e volta até a final única"]],
+     desempate:["Saldo agregado","Pênaltis (sem gol fora em dobro)"]}},
+
+ sula:{jogos:[
+   J({id:"SU1",casa:"Atlético-MG",fora:"Lanús",status:"live",min:39,fase:"Oitavas · Ida",
+     esc:{casa:L("4-3-3","Cuca",["Everson","Saravia","Lyanco","Júnior Alonso","Guilherme Arana","Otávio","Alan Franco","Gustavo Scarpa","Bernard","Hulk","Paulinho"],["Matheus M.","Battaglia","Cadu","Rony"]),
+          fora:L("4-4-2","Mauricio Pellegrino",["Losada","Pérez","Canale","Izquierdoz","Bernabei","Sand","Watson","Cardozo","Carrera","Salvio","Marcich"],["Morales","Acosta","Díaz","Bou"])},
+     eventos:[{min:18,tipo:"gol",time:"casa",jogador:"Hulk",penalti:true},{min:35,tipo:"am",time:"fora",jogador:"Izquierdoz"}]}),
+   J({id:"SU3",casa:"Fluminense",fora:"Racing",status:"agenda",hora:"19:00",dia:"Amanhã",fase:"Oitavas · Ida"}),
+ ], passados:[ J({id:"SU101",casa:"Racing",fora:"Bragantino",status:"fim",dia:"Oitavas · Ida",eventos:[{min:50,tipo:"gol",time:"casa",jogador:"Martínez"},{min:80,tipo:"gol",time:"fora",jogador:"Eduardo Sasha"}]}) ],
+   artilheiros:[["Hulk","Atlético-MG",5],["Salvio","Lanús",3],["Martínez","Racing",3]],
+   regras:{vagas:[["Campeão","Título + vaga na Libertadores"],["Formato","Mata-mata ida e volta até a final única"]],
+     desempate:["Saldo agregado","Pênaltis"]}},
+};
+
+/* === cores extras: seleções + clubes sul-americanos (para os escudos) === */
+Object.assign(CLUBE,{
+ "Uruguai":["#5ec3e8","#141414","URU"],"Portugal":["#0a6b3b","#d2222a","POR"],"Espanha":["#c0202a","#f5c518","ESP"],
+ "Alemanha":["#161616","#f5c518","ALE"],"Holanda":["#ff7a18","#161616","HOL"],"Croácia":["#c0202a","#1a3a8b","CRO"],
+ "Suíça":["#c0202a","#ffffff","SUI"],"Camarões":["#0a8a3b","#c0202a","CMR"],"Senegal":["#0a8a3b","#f5c518","SEN"],
+ "Polônia":["#c0202a","#ffffff","POL"],"EUA":["#1a3a8b","#c0202a","USA"],"Japão":["#1a3a8b","#ffffff","JAP"],
+ "Bélgica":["#c0202a","#f5c518","BEL"],"Colômbia":["#f5c518","#1a3a8b","COL"],"Marrocos":["#c0202a","#0a6b3b","MAR"],
+ "Coreia do Sul":["#c0202a","#1a3a8b","KOR"],"Catar":["#7a1f3d","#ffffff","QAT"],"Equador":["#f5c518","#1a3a8b","EQU"],
+ "Austrália":["#f5c518","#0a6b3b","AUS"],"Dinamarca":["#c0202a","#ffffff","DEN"],"Gana":["#161616","#f5c518","GHA"],
+ "Peru":["#c0202a","#ffffff","PER"],"Chile":["#c0202a","#1a3a8b","CHI"],
+ "Itália":["#1a3a8b","#ffffff","ITA"],"Nigéria":["#0a8a3b","#ffffff","NGA"],"Arábia Saudita":["#0a6b3b","#ffffff","KSA"],
+ "River Plate":["#eaeaea","#d2222a","RIV"],"Boca Juniors":["#16357a","#f5c518","BOC"],"Independiente":["#c0202a","#ffffff","IND"],
+ "Estudiantes":["#c0202a","#ffffff","EST"],"Racing":["#5ec3e8","#ffffff","RAC"],"Vélez":["#1a3a8b","#ffffff","VEL"],
+ "Peñarol":["#f5c518","#141414","PEN"],"Nacional":["#1a3a8b","#ffffff","NAC"],"Cerro Porteño":["#c0202a","#1a3a8b","CER"],
+ "Olimpia":["#161616","#ffffff","OLI"],"Atlético Nacional":["#0a8a3b","#ffffff","ANA"],"Junior":["#c0202a","#1a3a8b","JUN"],
+ "Colo-Colo":["#161616","#ffffff","CCO"],"U. de Chile":["#1a3a8b","#c0202a","UCH"],"LDU Quito":["#eaeaea","#161616","LDU"],
+ "Barcelona SC":["#f5c518","#c0202a","BSC"],"Bolívar":["#5ec3e8","#ffffff","BOL"]
+});
+
+/* === GRUPOS (fase de grupos) e CHAVE (mata-mata) — dados de exemplo === */
+/* grupo: [time, P, J, V, E, D, GP, GC] | chave: rounds com jogos {c,f,pc,pf,status} */
+DEMO.copaMundo.grupos = {
+ "Grupo A":[["Brasil",9,3,3,0,0,7,1],["Sérvia",4,3,1,1,1,4,4],["Suíça",4,3,1,1,1,3,4],["Camarões",0,3,0,0,3,2,7]],
+ "Grupo B":[["Inglaterra",7,3,2,1,0,6,2],["EUA",5,3,1,2,0,4,3],["Senegal",4,3,1,1,1,3,3],["Polônia",0,3,0,0,3,1,6]],
+ "Grupo C":[["Argentina",9,3,3,0,0,8,2],["Croácia",4,3,1,1,1,4,4],["México",4,3,1,1,1,3,3],["Catar",0,3,0,0,3,1,7]],
+ "Grupo D":[["França",7,3,2,1,0,7,3],["Dinamarca",5,3,1,2,0,4,3],["Austrália",4,3,1,1,1,2,3],["Peru",1,3,0,1,2,2,6]],
+ "Grupo E":[["Espanha",7,3,2,1,0,6,2],["Alemanha",7,3,2,1,0,6,3],["Japão",3,3,1,0,2,3,4],["Equador",0,3,0,0,3,1,7]],
+ "Grupo F":[["Portugal",9,3,3,0,0,8,2],["Bélgica",4,3,1,1,1,5,4],["Gana",4,3,1,1,1,3,5],["Coreia do Sul",0,3,0,0,3,2,7]],
+ "Grupo G":[["Holanda",7,3,2,1,0,5,1],["Colômbia",5,3,1,2,0,4,2],["Marrocos",4,3,1,1,1,3,3],["Chile",0,3,0,0,3,1,7]],
+ "Grupo H":[["Itália",7,3,2,1,0,5,2],["Colômbia",4,3,1,1,1,3,3],["Nigéria",4,3,1,1,1,3,3],["Arábia Saudita",1,3,0,1,2,2,5]],
+};
+DEMO.copaMundo.chave = [
+ {fase:"Oitavas de final", jogos:[
+   {c:"Brasil",f:"Uruguai",pc:2,pf:0},{c:"Argentina",f:"Polônia",pc:1,pf:0},{c:"França",f:"Senegal",pc:3,pf:1},{c:"Inglaterra",f:"EUA",pc:2,pf:1},
+   {c:"Espanha",f:"Croácia",pc:1,pf:0},{c:"Portugal",f:"Suíça",pc:2,pf:1},{c:"Holanda",f:"México",pc:3,pf:2},{c:"Alemanha",f:"Japão",pc:1,pf:0}]},
+ {fase:"Quartas de final", jogos:[
+   {c:"Brasil",f:"Argentina",pc:2,pf:1},{c:"França",f:"Inglaterra",pc:1,pf:0},{c:"Espanha",f:"Portugal",pc:1,pf:0},{c:"Holanda",f:"Alemanha",pc:0,pf:1}]},
+ {fase:"Semifinais", jogos:[ {c:"Brasil",f:"França",pc:2,pf:1},{c:"Espanha",f:"Alemanha",pc:1,pf:2} ]},
+ {fase:"Final", jogos:[ {c:"Brasil",f:"Alemanha",status:"agenda"} ]},
+];
+DEMO.libertadores.grupos = {
+ "Grupo A":[["Flamengo",9,3,3,0,0,8,2],["Peñarol",4,3,1,1,1,4,4],["LDU Quito",4,3,1,1,1,3,4],["Cerro Porteño",0,3,0,0,3,2,7]],
+ "Grupo B":[["River Plate",7,3,2,1,0,6,2],["São Paulo",5,3,1,2,0,4,3],["Bolívar",4,3,1,1,1,3,3],["Colo-Colo",1,3,0,1,2,2,7]],
+ "Grupo C":[["Palmeiras",9,3,3,0,0,7,1],["Independiente",4,3,1,1,1,4,4],["Junior",4,3,1,1,1,3,4],["Barcelona SC",0,3,0,0,3,1,6]],
+ "Grupo D":[["Boca Juniors",7,3,2,1,0,5,2],["Fluminense",5,3,1,2,0,4,3],["Estudiantes",4,3,1,1,1,3,3],["U. de Chile",1,3,0,1,2,2,6]],
+ "Grupo E":[["Botafogo",7,3,2,1,0,6,3],["Racing",5,3,1,2,0,4,3],["Atlético Nacional",4,3,1,1,1,3,3],["Olimpia",0,3,0,0,3,1,7]],
+ "Grupo F":[["Internacional",9,3,3,0,0,7,2],["Nacional",4,3,1,1,1,4,4],["Vélez",4,3,1,1,1,3,4],["Bolívar",0,3,0,0,3,2,7]],
+ "Grupo G":[["Grêmio",7,3,2,1,0,5,2],["Peñarol",5,3,1,2,0,3,2],["Junior",4,3,1,1,1,3,3],["Cerro Porteño",1,3,0,1,2,1,5]],
+ "Grupo H":[["Atlético-MG",9,3,3,0,0,8,1],["River Plate",4,3,1,1,1,4,4],["Estudiantes",4,3,1,1,1,3,4],["LDU Quito",0,3,0,0,3,1,7]],
+};
+DEMO.libertadores.chave = [
+ {fase:"Oitavas de final", jogos:[
+   {c:"Flamengo",f:"River Plate",pc:2,pf:1},{c:"Palmeiras",f:"Boca Juniors",pc:1,pf:0},{c:"Fluminense",f:"Cerro Porteño",pc:2,pf:0},{c:"Botafogo",f:"Racing",pc:1,pf:0},
+   {c:"São Paulo",f:"LDU Quito",pc:2,pf:1},{c:"Internacional",f:"Bolívar",pc:1,pf:0},{c:"Peñarol",f:"Grêmio",pc:1,pf:0},{c:"Independiente",f:"Nacional",pc:2,pf:1}]},
+ {fase:"Quartas de final", jogos:[
+   {c:"Flamengo",f:"Palmeiras",pc:2,pf:0},{c:"Fluminense",f:"Botafogo",pc:2,pf:1},{c:"São Paulo",f:"Internacional",pc:1,pf:0},{c:"Peñarol",f:"Independiente",pc:0,pf:2}]},
+ {fase:"Semifinais", jogos:[ {c:"Flamengo",f:"Fluminense",pc:2,pf:1},{c:"São Paulo",f:"Independiente",pc:1,pf:2} ]},
+ {fase:"Final", jogos:[ {c:"Flamengo",f:"Independiente",status:"agenda"} ]},
+];
+DEMO.copaBR.chave = [
+ {fase:"Oitavas de final", jogos:[
+   {c:"Flamengo",f:"Bahia",pc:2,pf:1},{c:"Cruzeiro",f:"Corinthians",pc:2,pf:1},{c:"Palmeiras",f:"Athletico-PR",pc:1,pf:0},{c:"São Paulo",f:"Vasco",pc:1,pf:0},
+   {c:"Botafogo",f:"Grêmio",pc:1,pf:0},{c:"Internacional",f:"Fortaleza",pc:2,pf:1},{c:"Fluminense",f:"Atlético-MG",pc:1,pf:0},{c:"Santos",f:"Bragantino",pc:2,pf:1}]},
+ {fase:"Quartas de final", jogos:[
+   {c:"Flamengo",f:"Cruzeiro",pc:2,pf:1},{c:"Palmeiras",f:"São Paulo",pc:2,pf:1},{c:"Internacional",f:"Botafogo",pc:1,pf:0},{c:"Fluminense",f:"Santos",pc:2,pf:0}]},
+ {fase:"Semifinais", jogos:[ {c:"Flamengo",f:"Palmeiras",pc:1,pf:0},{c:"Internacional",f:"Fluminense",pc:1,pf:2} ]},
+ {fase:"Final", jogos:[ {c:"Flamengo",f:"Fluminense",status:"agenda"} ]},
+];
+/* ===================== ESTADO ===================== */
+let LIVE_MODE=false, MODE_MSG="carregando…";
+const STORE={}, DETALHE={};
+let view={page:'index', comp:'serieA', mid:null, modo:'atual'};
+const esc=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const num=x=>{const n=parseInt(x,10);return isNaN(n)?0:n;};
+const nomeApi=a=>a?(a.nome_popular||a.nome||a.atleta&&(a.atleta.nome_popular||a.atleta.nome)||String(a)):'';
+
+function dataFor(comp){ return STORE[comp]||DEMO[comp]||{jogos:[]}; }
+function listaAtual(comp){ const d=dataFor(comp); return d.jogos||[]; }
+function listaAnteriores(comp){ const d=dataFor(comp); return d.passados||[]; }
+function compTemLive(k){ return listaAtual(k).some(m=>m.status==='live'); }
+function findMatch(id){ for(const k of ORDEM_COMP){ const d=dataFor(k); const m=(d.jogos||[]).concat(d.passados||[]).find(x=>String(x.id)===String(id)); if(m)return{m,comp:k}; } return null; }
+function placarDe(m){ if(m.useEventos){ let c=0,f=0; const lim=(m.status==='live')?m.min:999; for(const e of (m.eventos||[])) if(e.tipo==='gol'&&e.min<=lim) e.time==='casa'?c++:f++; return[c,f]; } return [m.pc==null?0:m.pc,m.pf==null?0:m.pf]; }
+
+/* ===================== ÍCONES DE LANCE ===================== */
+function ball(s){ s=s||12; return '<svg viewBox="0 0 12 12" width="'+s+'" height="'+s+'" style="vertical-align:-2px"><circle cx="6" cy="6" r="5" fill="#fff" stroke="#000" stroke-width="1"/><path d="M6 1.6 l2.7 2 -1 3.2 h-3.4 L3.3 3.6 Z" fill="#000"/><path d="M6 1.6 V0.3 M10.8 5 l1.2 .4 M2.2 9.2 l-1 .8 M9.8 9.2 l1 .8 M1.2 5 L0 5.4" stroke="#000" stroke-width=".5"/></svg>'; }
+const ballMini=ball(12);
+function feedTxt(e){ if(e.tipo==='gol') return esc(e.jogador)+(e.assist?' (assist. '+esc(e.assist)+')':'')+(e.penalti?' (pênalti)':''); if(e.tipo==='sub') return 'Sai '+esc(e.sai)+', entra '+esc(e.entra); return esc(e.jogador); }
+function feedIcon(t){ if(t==='gol')return '<span class="goalmark">'+ball(15)+'</span>'; if(t==='am')return '<i class="ic-card ic-am"></i>'; if(t==='ver')return '<i class="ic-card ic-ver"></i>'; if(t==='sub')return '<span class="ic-sub-in">▲</span><span class="ic-sub-out">▼</span>'; return ''; }
+function iconsJogador(m,side,name){ let g=0,a=0,am=0,ver=0,si=false,so=false;
+  for(const e of (m.eventos||[])){ if(e.time!==side)continue;
+    if(e.tipo==='gol'){ if(e.jogador===name)g++; if(e.assist===name)a++; }
+    else if(e.tipo==='am'&&e.jogador===name)am++;
+    else if(e.tipo==='ver'&&e.jogador===name)ver++;
+    else if(e.tipo==='sub'){ if(e.entra===name)si=true; if(e.sai===name)so=true; } }
+  let h=''; if(g)h+='<span class="goalmark">'+ball(14)+(g>1?'<b>×'+g+'</b>':'')+'</span>'; if(a)h+='<span class="ic-assist">A</span>'; if(am)h+='<i class="ic-card ic-am"></i>'; if(ver)h+='<i class="ic-card ic-ver"></i>'; if(si)h+='<span class="ic-sub-in">▲</span>'; if(so)h+='<span class="ic-sub-out">▼</span>';
+  return h?'<span class="picons">'+h+'</span>':''; }
+
+/* ===================== RENDER ===================== */
+const screen=document.getElementById('screen'), pageno=document.getElementById('pageno'), modebar=document.getElementById('modebar');
+const fastext=document.querySelectorAll('nav.fastext button');
+function setMode(){ modebar.innerHTML = LIVE_MODE?'<span class="live">&#9679; DADOS AO VIVO (API Futebol)</span>':'<span class="demo">&#9679; MODO DEMONSTRAÇÃO — '+esc(MODE_MSG)+'</span>'; }
+function statusLine(m){ if(m.status==='live')return '<span class="liveon">&#9679; AO VIVO'+(m.min?' <span class="blink">'+m.min+"'</span>":'')+'</span>'; if(m.status==='fim')return '<span class="ended">ENCERRADO'+(m.dia?' · '+esc(m.dia):'')+'</span>'; return '<span class="soon">'+esc(m.dia||'')+' '+esc(m.hora||'')+'</span>'; }
+function scoreCell(m){ if(m.status==='agenda')return '<span style="color:var(--dim)">x</span>'; const[c,f]=placarDe(m); return c+' <span style="color:var(--dim)">x</span> '+f; }
+function matchRow(m){ return '<div class="match" data-mid="'+esc(m.id)+'" tabindex="0">'+badge(m.casa,m.escCasaUrl,'cr')+'<div class="home">'+esc(m.casa)+'</div><div class="score">'+scoreCell(m)+'</div><div class="away">'+esc(m.fora)+'</div>'+badge(m.fora,m.escForaUrl,'cr')+'<div class="meta">'+statusLine(m)+'</div></div>'; }
+
+function renderIndex(){ pageno.textContent='100';
+  const li=ORDEM_COMP.map((k,i)=>{
+    const ball=compTemLive(k)?ballSVG():'';
+    return '<li tabindex="0" data-comp="'+k+'">'+trophySVG(k)+'<span class="n">'+(300+i)+'</span><span class="t">'+esc(NOME[k])+'</span><span class="liveball">'+ball+'</span></li>';
+  }).join('');
+  screen.innerHTML='<div class="titlebar">TELEBOLA — ÍNDICE</div><p class="sub">ESCOLHA A COMPETIÇÃO</p><ul class="index">'+li+
+    '<li tabindex="0" data-go="ajuda">'+'<svg class="trophy" viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" fill="#fff" stroke="#000"/><text x="16" y="22" font-family="monospace" font-size="16" text-anchor="middle">?</text></svg>'+'<span class="n">888</span><span class="t">Configurar / dados ao vivo</span><span class="liveball"></span></li></ul>'+
+    '<p class="note">A bolinha &#9654; marca a competição com jogo rolando agora. Toque para abrir.</p>';
+}
+
+function renderJogos(){ pageno.textContent='301'; const comp=view.comp;
+  const lista = view.modo==='anteriores' ? listaAnteriores(comp) : listaAtual(comp);
+  let rows='';
+  if(TIPO[comp]==='copa'){ let last=null; for(const m of lista){ if(m.fase!==last){rows+='<div class="group">'+esc(m.fase||'Jogos')+'</div>';last=m.fase;} rows+=matchRow(m); } }
+  else { const order={live:0,fim:1,agenda:2},label={live:'AO VIVO',fim:'ENCERRADOS',agenda:'A SEGUIR'}; const js=[...lista].sort((a,b)=>order[a.status]-order[b.status]); let last=null; for(const m of js){ if(m.status!==last){rows+='<div class="group">'+(label[m.status]||'JOGOS')+'</div>';last=m.status;} rows+=matchRow(m); } }
+  if(!rows) rows='<p class="note">'+(view.modo==='anteriores'?'Sem jogos anteriores carregados.':'Nenhum jogo para mostrar agora.')+'</p>';
+  const tg='<div class="toggle"><button data-modo="atual" class="'+(view.modo==='atual'?'on':'')+'">HOJE / PRÓXIMOS</button><button data-modo="anteriores" class="'+(view.modo==='anteriores'?'on':'')+'">ANTERIORES</button></div>';
+  screen.innerHTML='<div class="titlebar '+(TIPO[comp]==='copa'?'':'live')+'">JOGOS</div><p class="sub">'+esc(NOME[comp])+(dataFor(comp).rodada?(' · Rodada '+dataFor(comp).rodada):'')+'</p>'+tg+rows+'<p class="note">Toque num jogo para escalação, campinho e lances.</p>';
+}
+
+function pitchHTML(m){ if(!m.esc||!(m.esc.casa||m.esc.fora))return '';
+  const W=340,H=470,mg=22; const posDot=(name,xpc,ypc,c1,c2,n)=>{ const x=mg+xpc/100*(W-2*mg), y=ypc; const tc=txtOn(c1);
+    return '<circle cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" r="10" fill="'+c1+'" stroke="'+c2+'" stroke-width="1.5"/><text x="'+x.toFixed(0)+'" y="'+(y+4).toFixed(0)+'" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle" fill="'+tc+'">'+n+'</text>'; };
+  let dots='';
+  if(m.esc.casa&&m.esc.casa.tit){ const [c1,c2]=cores(m.casa); posicoes(m.esc.casa.form).forEach((p,i)=>{ const y=H*0.95 - p.y/100*(H*0.42); dots+=posDot(m.esc.casa.tit[i],p.x,y,c1,c2,i+1); }); }
+  if(m.esc.fora&&m.esc.fora.tit){ const [c1,c2]=cores(m.fora); posicoes(m.esc.fora.form).forEach((p,i)=>{ const y=H*0.05 + p.y/100*(H*0.42); dots+=posDot(m.esc.fora.tit[i],100-p.x,y,c1,c2,i+1); }); }
+  const field='<rect x="2" y="2" width="'+(W-4)+'" height="'+(H-4)+'" fill="none" stroke="#1aa84a" stroke-width="2"/>'+
+    '<line x1="2" y1="'+(H/2)+'" x2="'+(W-2)+'" y2="'+(H/2)+'" stroke="#1aa84a" stroke-width="2"/>'+
+    '<circle cx="'+(W/2)+'" cy="'+(H/2)+'" r="40" fill="none" stroke="#1aa84a" stroke-width="2"/>'+
+    '<rect x="'+(W/2-55)+'" y="2" width="110" height="55" fill="none" stroke="#1aa84a" stroke-width="2"/>'+
+    '<rect x="'+(W/2-55)+'" y="'+(H-57)+'" width="110" height="55" fill="none" stroke="#1aa84a" stroke-width="2"/>';
+  const sch='<div class="schemerow"><span>'+esc(m.casa)+' '+esc((m.esc.casa&&m.esc.casa.form)||'')+'</span><span>'+esc(m.fora)+' '+esc((m.esc.fora&&m.esc.fora.form)||'')+'</span></div>';
+  return '<div class="pitchwrap"><svg class="pitch" viewBox="0 0 '+W+' '+H+'">'+field+dots+'</svg></div>'+sch;
+}
+
+function lado(m,nome,e,side){ if(!e) return '<div class="ll"><h4>'+badge(nome,side==='casa'?m.escCasaUrl:m.escForaUrl)+esc(nome)+'</h4><p class="note">Escalação indisponível.</p></div>';
+  const pos = e.form?posicoes(e.form):[];
+  const linhaJog=(name,n,posLabel,bench)=>'<div class="player'+(bench?' bench':'')+'">'+shirtSVG(n,nome)+'<div class="pdata"><span class="pname">'+esc(name)+iconsJogador(m,side,name)+'</span>'+(posLabel?'<span class="ppos">'+posLabel+'</span>':'')+'</div></div>';
+  let tit='<div class="lbl">TITULARES</div>'+(e.tit||[]).map((nm,i)=>linhaJog(nm,i+1,(pos[i]&&pos[i].label)||'',false)).join('');
+  let res=(e.res&&e.res.length)?'<div class="lbl">RESERVAS</div>'+e.res.map((nm,i)=>linhaJog(nm,12+i,'',true)).join(''):'';
+  let tec=e.tec?'<div class="tec">Técnico: '+esc(e.tec)+'</div>':'';
+  return '<div class="ll"><h4>'+badge(nome,side==='casa'?m.escCasaUrl:m.escForaUrl)+esc(nome)+'</h4>'+tec+tit+res+'</div>';
+}
+
+function renderDetail(){ const f=findMatch(view.mid); if(!f){renderJogos();return;} const m=f.m; pageno.textContent='302';
+  const [c,fg]=placarDe(m);
+  let golScorer='';
+  if(m._pop){ const lim=(m.status==='live'&&m.useEventos)?m.min:999; const gs=(m.eventos||[]).filter(e=>e.tipo==='gol'&&e.time===m._pop&&e.min<=lim).sort((a,b)=>b.min-a.min)[0]; golScorer=gs?(gs.jogador||''):''; }
+  const flash=m._pop?'<div class="golflash"><div class="gbig">'+ball(22)+' GOL!</div>'+(golScorer?'<div class="gname">'+esc(golScorer)+'</div>':'')+'</div>':'';
+  let head='<span class="back" data-go="jogos">&#8249; VOLTAR AOS JOGOS</span>'+
+    '<div class="dscore">'+
+    '<div class="side">'+badge(m.casa,m.escCasaUrl,'crbig')+'<span class="nm">'+esc(m.casa)+'</span></div>'+
+    '<div class="pl'+(m._pop?' pulse':'')+'">'+(m.status==='agenda'?'—':c+'-'+fg)+'</div>'+
+    '<div class="side">'+badge(m.fora,m.escForaUrl,'crbig')+'<span class="nm">'+esc(m.fora)+'</span></div>'+
+    '<div class="st">'+(m.fase?esc(m.fase)+' · ':'')+statusLine(m)+'</div>'+flash+'</div>';
+  let pitch = pitchHTML(m);
+  let feed='';
+  if(m.status==='agenda'){ feed='<p class="note">A partida ainda não começou. Escalações saem perto do apito inicial.</p>'; }
+  else { const lim=(m.status==='live'&&m.useEventos)?m.min:999; const evs=(m.eventos||[]).filter(e=>e.min<=lim).sort((a,b)=>b.min-a.min);
+    feed='<div class="group">LANCES</div><div class="feed">'+(evs.length?evs.map(e=>'<div class="ev'+(e.tipo==='gol'?' golrow':'')+'"><div class="m">'+e.min+"'</div><div class=\"ic\">"+feedIcon(e.tipo)+'</div><div class="d'+(e.time==='fora'?' right':'')+'">'+(e.tipo==='gol'?'<span class="goltxt">'+feedTxt(e)+'</span>':feedTxt(e))+' ('+esc(e.time==='fora'?m.fora:m.casa)+')</div></div>').join(''):'<p class="note">Sem lances'+(LIVE_MODE?' (pode exigir plano com dados ao vivo).':'.')+'</p>')+'</div>'; }
+  let lineups=(m.esc&&(m.esc.casa||m.esc.fora))?'<div class="lineups">'+lado(m,m.casa,m.esc.casa,'casa')+lado(m,m.fora,m.esc.fora,'fora')+'</div>':'';
+  screen.innerHTML=head+pitch+feed+lineups;
+  if(m._pop){ setTimeout(()=>{ m._pop=null; },1000); }
+}
+
+function renderTabela(){ pageno.textContent='320';
+  if(TIPO[view.comp]==='copa'){ const d=dataFor(view.comp); screen.innerHTML='<div class="titlebar tab">GRUPOS E CHAVE</div><p class="sub">'+esc(NOME[view.comp])+'</p>'+gruposHTML(d.grupos)+chaveHTML(d.chave)+regrasHTML(d.regras); return; }
+  const C=dataFor(view.comp); const tab=C.tabela||[];
+  let rows=tab.map((t,i)=>{ const [time,p,j,v,e,d,gp,gc,frm]=t,pos=i+1,sg=gp-gc;
+    let cls=''; const N=tab.length;
+    if(view.comp==='serieA'){ cls=pos<=4?'lib':pos<=6?'pre':pos<=12?'sula':(pos>=N-3?'reb':''); }
+    else { cls=pos<=4?'lib':(pos>=N-3?'reb':''); }
+    const formh=frm?'<span class="form">'+frm.split('').map(x=>'<i class="'+x+'"></i>').join('')+'</span>':'';
+    return '<tr class="'+cls+'"><td class="pos">'+pos+'</td><td class="club">'+badge(time,(STORE[view.comp]&&time&&time.__url)||'')+esc(time)+'</td><td class="pts">'+p+'</td><td>'+j+'</td><td class="hidesm">'+v+'</td><td class="hidesm">'+e+'</td><td class="hidesm">'+d+'</td><td>'+gp+'</td><td>'+gc+'</td><td>'+(sg>0?'+':'')+sg+'</td><td class="hidesm">'+formh+'</td></tr>'; }).join('');
+  if(!rows) rows='<tr><td colspan="11" class="club">Tabela indisponível.</td></tr>';
+  const leg = view.comp==='serieA'
+    ? '<span class="g">&#9608;</span> Libertadores &nbsp; <span class="p">&#9608;</span> Pré-Liberta &nbsp; <span class="c">&#9608;</span> Sul-Americana &nbsp; <span class="r">&#9608;</span> Rebaixamento'
+    : '<span class="g">&#9608;</span> Acesso &nbsp; <span class="r">&#9608;</span> Rebaixamento';
+  screen.innerHTML='<div class="titlebar tab">CLASSIFICAÇÃO</div><p class="sub">'+esc(NOME[view.comp])+(C.rodada?(' · Rodada '+C.rodada):'')+'</p>'+
+    '<table><thead><tr><th class="l">#</th><th class="l">Time</th><th>P</th><th>J</th><th class="hidesm">V</th><th class="hidesm">E</th><th class="hidesm">D</th><th>GP</th><th>GC</th><th>SG</th><th class="hidesm">Últ.</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="legend">'+leg+'</div>'+regrasHTML(C.regras);
+}
+function gruposHTML(grupos){ if(!grupos) return '';
+  const blocos=Object.keys(grupos).map(g=>{ const rows=grupos[g].map((t,i)=>{ const [time,p,j,v,e,d,gp,gc]=t,sg=gp-gc;
+      return '<tr class="'+(i<2?'gq':'')+'"><td class="pos">'+(i+1)+'</td><td class="club">'+badge(time)+esc(time)+'</td><td class="pts">'+p+'</td><td>'+j+'</td><td>'+gp+'</td><td>'+gc+'</td><td>'+(sg>0?'+':'')+sg+'</td></tr>'; }).join('');
+    return '<div class="gblock"><div class="gtitle">'+esc(g)+'</div><table class="gtab"><thead><tr><th class="l">#</th><th class="l">Time</th><th>P</th><th>J</th><th>GP</th><th>GC</th><th>SG</th></tr></thead><tbody>'+rows+'</tbody></table></div>'; }).join('');
+  return '<div class="group">FASE DE GRUPOS</div><p class="note" style="margin:2px 0 4px"><span style="color:var(--green)">&#9608;</span> dois primeiros avançam às oitavas</p><div class="gwrap">'+blocos+'</div>'; }
+
+function chaveHTML(chave){ if(!chave) return '';
+  const linha=(jo)=>{ const fim=(jo.status!=='agenda'&&jo.pc!=null); const win=fim?(jo.pc>jo.pf?'c':jo.pf>jo.pc?'f':''):'';
+    const sc=fim?(jo.pc+' x '+jo.pf):'<span style="color:var(--dim)">x</span>';
+    return '<div class="bmatch">'+badge(jo.c)+'<span class="bt l'+(win==='c'?' bw':'')+'">'+esc(jo.c)+'</span><span class="bs">'+sc+'</span><span class="bt r'+(win==='f'?' bw':'')+'">'+esc(jo.f)+'</span>'+badge(jo.f)+'</div>'; };
+  const blocos=chave.map(r=>'<div class="bphase">'+esc(r.fase)+'</div>'+r.jogos.map(linha).join('')).join('');
+  return '<div class="group" style="margin-top:12px">CHAVEAMENTO (MATA-MATA)</div>'+blocos; }
+
+function regrasHTML(reg){ if(!reg)return ''; let h='<div class="rules"><h5>VAGAS E REBAIXAMENTO</h5><ol>';
+  (reg.vagas||[]).forEach(v=>h+='<li><b>'+esc(v[0])+':</b> '+esc(v[1])+'</li>'); h+='</ol><h5>CRITÉRIOS DE DESEMPATE</h5><ol>';
+  (reg.desempate||[]).forEach(d=>h+='<li>'+esc(d)+'</li>'); h+='</ol></div>'; return h; }
+
+function renderArtilheiros(){ pageno.textContent='360'; const C=dataFor(view.comp); const arr=C.artilheiros||[];
+  let rows=arr.map((a,i)=>'<div class="scorer"><span class="r">'+(i+1)+'</span><span class="who">'+badge(a[1],'','cr')+' <b>'+esc(a[0])+'</b> <span>'+esc(a[1])+'</span></span><span class="g">'+a[2]+' gols</span></div>').join('');
+  if(!rows) rows='<p class="note">Artilharia indisponível.</p>';
+  screen.innerHTML='<div class="titlebar gol">ARTILHEIROS</div><p class="sub">'+esc(NOME[view.comp])+'</p>'+rows;
+}
+
+function renderAjuda(){ pageno.textContent='888';
+  screen.innerHTML='<div class="titlebar help">CONFIGURAR · DADOS AO VIVO</div><div class="help">'+
+    '<p>Status: '+(LIVE_MODE?'<b>conectado à API</b>.':'<b>demonstração</b> ('+esc(MODE_MSG)+').')+'</p>'+
+    '<p>Descubra os IDs dos campeonatos para preencher no topo do código:</p>'+
+    '<button class="btn" id="btnIds">Descobrir IDs dos campeonatos</button><div id="idsOut"></div>'+
+    '<p class="note">A API Futebol cobre Série A, Copa do Brasil, Copa do Mundo, Libertadores e Sul-Americana. Série B e C ficam em demonstração. Lances e escalações ao vivo dependem do plano.</p>'+
+    '<p style="margin-top:12px"><b>Publicar no celular:</b> veja o arquivo LEIA-ME. Resumo: GitHub → Vercel → variável <code>API_FUTEBOL_KEY</code>.</p></div>';
+  const b=document.getElementById('btnIds'); if(b)b.onclick=async()=>{ const out=document.getElementById('idsOut'); out.innerHTML='<p class="note">Buscando…</p>';
+    try{ const j=await apiGet('/campeonatos'); const arr=Array.isArray(j)?j:(j.campeonatos||[]); out.innerHTML='<pre>'+arr.map(c=>(c.campeonato_id||c.id)+'  '+esc(c.nome||'')).join('\n')+'</pre>'; }
+    catch(e){ out.innerHTML='<p class="note" style="color:var(--red)">Precisa estar publicado com a chave. '+esc(e.message)+'</p>'; } };
+}
+
+const PAGES={index:renderIndex,jogos:renderJogos,tabela:renderTabela,artilheiros:renderArtilheiros,ajuda:renderAjuda,detail:renderDetail};
+async function go(page,opts){ opts=opts||{}; if(opts.comp)view.comp=opts.comp; if(page==='detail')view.mid=opts.mid; if(page==='jogos'&&opts.reset!==false&&!opts.keep)view.modo=view.modo||'atual'; view.page=page;
+  try{(PAGES[page]||renderIndex)();}catch(err){screen.innerHTML='<p class="note">Erro: '+esc(err.message)+'</p>';}
+  window.scrollTo(0,0); fastext.forEach(b=>b.setAttribute('aria-current',b.dataset.go===page?'true':'false'));
+  if(LIVE_MODE){ if(page==='jogos'){ if(await carregarJogos(view.comp))renderJogos(); await atualizarAoVivo(); }
+    else if(page==='tabela'){ if(await carregarTabela(view.comp))renderTabela(); }
+    else if(page==='artilheiros'){ if(await carregarArtilharia(view.comp))renderArtilheiros(); }
+    else if(page==='detail'){ if(await carregarDetalhe(view.mid))renderDetail(); } }
+}
+
+document.addEventListener('click',e=>{
+  const md=e.target.closest('[data-modo]'); if(md){ view.modo=md.dataset.modo; renderJogos(); return; }
+  const comp=e.target.closest('[data-comp]'); if(comp){ view.modo='atual'; go('jogos',{comp:comp.dataset.comp}); return; }
+  const mid=e.target.closest('[data-mid]'); if(mid){ go('detail',{mid:mid.dataset.mid}); return; }
+  const g=e.target.closest('[data-go]'); if(g){ go(g.dataset.go); return; }
+});
+document.addEventListener('keydown',e=>{ const el=e.target.closest('[data-comp],[data-mid],[data-go]');
+  if(el&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); if(el.dataset.comp){view.modo='atual';go('jogos',{comp:el.dataset.comp});} else if(el.dataset.mid)go('detail',{mid:el.dataset.mid}); else go(el.dataset.go); return; }
+  const map={'1':'jogos','2':'tabela','3':'artilheiros','0':'index','8':'ajuda'}; if(map[e.key])go(map[e.key]); });
+
+/* relógio */
+const dias=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+function tick(){ const d=new Date(),p=n=>String(n).padStart(2,'0'); const dt=document.querySelector('.clock .date'),tm=document.querySelector('.clock .time'); if(dt)dt.textContent=dias[d.getDay()]+' '+p(d.getDate())+' '+meses[d.getMonth()]; if(tm)tm.textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); }
+tick(); setInterval(tick,1000);
+
+/* MODO DEMO: revela lances e dispara o pulo da torcida no gol */
+setInterval(()=>{ if(LIVE_MODE)return; let mexeu=false;
+  for(const k of ORDEM_COMP) for(const m of (DEMO[k].jogos||[])) m._pop=null;
+  for(const k of ORDEM_COMP) for(const m of (DEMO[k].jogos||[])) if(m.status==='live'){ if(m.min<90){ m.min++; const g=(m.eventos||[]).find(e=>e.tipo==='gol'&&e.min===m.min); if(g){m._pop=g.time;} mexeu=true; } else m.status='fim'; }
+  if(mexeu){ if(view.page==='jogos')renderJogos(); else if(view.page==='detail')renderDetail(); }
+},4000);
+
+/* ===================== LIVE (API) ===================== */
+function mapStatus(s){ s=(s||'').toLowerCase(); if(s.includes('andamento')||s.includes('vivo'))return'live'; if(s.includes('encerr')||s.includes('final'))return'fim'; return'agenda'; }
+function mapLista(p){ return { id:String(p.partida_id||p.id), casa:nomeApi(p.time_mandante), fora:nomeApi(p.time_visitante),
+  escCasaUrl:p.time_mandante&&p.time_mandante.escudo, escForaUrl:p.time_visitante&&p.time_visitante.escudo,
+  mandanteId:p.time_mandante&&p.time_mandante.time_id, visitanteId:p.time_visitante&&p.time_visitante.time_id,
+  status:mapStatus(p.status), pc:p.placar_mandante, pf:p.placar_visitante, min:num(p.tempo||p.minuto),
+  hora:p.hora_realizacao, dia:p.data_realizacao, iso:p.data_realizacao_iso, fase:(p.fase&&(p.fase.nome||p.fase))||undefined, useEventos:false }; }
+function mapTabelaApi(j){ let arr=j&&(j.classificacao||j.tabela); if(!arr&&Array.isArray(j))arr=j;
+  if(!arr&&j&&typeof j==='object'){ for(const k in j){ if(Array.isArray(j[k])){arr=j[k];break;} if(j[k]&&typeof j[k]==='object')for(const g in j[k]){ if(Array.isArray(j[k][g])){arr=j[k][g];break;} } if(arr)break; } }
+  return (arr||[]).map(r=>{ const f=(r.ultimos_jogos||[]).join('').toLowerCase().replace(/[^ved]/g,''); return [nomeApi(r.time)||r.nome||'',num(r.pontos),num(r.jogos),num(r.vitorias),num(r.empates),num(r.derrotas),num(r.gols_pro),num(r.gols_contra),f]; }); }
+function mapArtApi(j){ let arr=(j&&(j.artilheiros||j.artilharia))||(Array.isArray(j)?j:[]); return arr.map(a=>[nomeApi(a.atleta||a),nomeApi(a.time)||'',num(a.gols||a.total_gols)]); }
+function ladoApi(m,tid){ return String(tid)===String(m.visitanteId)?'fora':'casa'; }
+function mapDetApi(d,m){ const ev=[];
+  (d.gols||[]).forEach(g=>ev.push({min:num(g.minuto||g.tempo),tipo:'gol',time:ladoApi(m,g.time_id||(g.time&&g.time.time_id)),jogador:nomeApi(g.atleta),assist:g.assistencia?nomeApi(g.assistencia):'',penalti:/penal|penâl/i.test(g.tipo||'')}));
+  (d.cartoes||[]).forEach(c=>{const t=(c.tipo||c.cartao||'').toLowerCase();ev.push({min:num(c.minuto||c.tempo),tipo:t.includes('verm')?'ver':'am',time:ladoApi(m,c.time_id||(c.time&&c.time.time_id)),jogador:nomeApi(c.atleta)});});
+  (d.substituicoes||[]).forEach(s=>ev.push({min:num(s.minuto||s.tempo),tipo:'sub',time:ladoApi(m,s.time_id||(s.time&&s.time.time_id)),entra:nomeApi(s.atleta_entrou||s.entrou),sai:nomeApi(s.atleta_saiu||s.saiu)}));
+  const e=d.escalacoes||d.escalacao||{};
+  const side=o=>o?{form:o.esquema_tatico||o.esquema||'4-3-3',tec:nomeApi(o.tecnico)||'',tit:(o.titulares||[]).map(x=>nomeApi(x)),res:(o.reservas||o.banco||[]).map(x=>nomeApi(x))}:null;
+  return {eventos:ev.sort((a,b)=>a.min-b.min),esc:{casa:side(e.mandante||e.casa),fora:side(e.visitante||e.fora)},useEventos:false}; }
+
+async function carregarJogos(comp){ const id=COMP_IDS[comp]; if(!LIVE_MODE||!id)return false;
+  try{ const lista=await apiGet('/campeonatos/'+id+'/partidas'); let jogos=(Array.isArray(lista)?lista:(lista.partidas||[])).map(mapLista);
+    const hoje=Date.now(); const atual=jogos.filter(j=>j.status==='live'||(Math.abs((Date.parse(j.iso||'')||hoje)-hoje)<5*86400000));
+    const passados=jogos.filter(j=>j.status==='fim'&&(Date.parse(j.iso||'')||hoje)<hoje).reverse();
+    STORE[comp]=Object.assign(STORE[comp]||{},{jogos:atual,passados}); return true; }catch(e){console.warn('jogos',comp,e.message);} return false; }
+async function carregarTabela(comp){ const id=COMP_IDS[comp]; if(!LIVE_MODE||!id||TIPO[comp]!=='liga')return false;
+  try{ const j=await apiGet('/campeonatos/'+id+'/tabela'); const t=mapTabelaApi(j); if(t.length){STORE[comp]=Object.assign(STORE[comp]||{},{tabela:t});return true;} }catch(e){console.warn('tab',e.message);} return false; }
+async function carregarArtilharia(comp){ const id=COMP_IDS[comp]; if(!LIVE_MODE||!id)return false;
+  try{ const j=await apiGet('/campeonatos/'+id+'/artilharia'); const a=mapArtApi(j); if(a.length){STORE[comp]=Object.assign(STORE[comp]||{},{artilheiros:a});return true;} }catch(e){console.warn('art',e.message);} return false; }
+async function carregarDetalhe(mid){ if(!LIVE_MODE)return false; const f=findMatch(mid); if(!f||!/^[0-9]+$/.test(String(mid)))return false;
+  try{ const d=await apiGet('/partidas/'+mid); const det=mapDetApi(d,f.m); Object.assign(f.m,{eventos:det.eventos,esc:det.esc,useEventos:false}); return true; }catch(e){console.warn('det',e.message);} return false; }
+async function atualizarAoVivo(){ if(!LIVE_MODE)return; try{ const v=await apiGet('/ao-vivo'); const arr=Array.isArray(v)?v:(v.partidas||[]);
+  for(const p of arr){ const f=findMatch(p.partida_id||p.id); if(f){ const [pc]=placarDe(f.m); f.m.status='live'; f.m.pc=p.placar_mandante; f.m.pf=p.placar_visitante; if(p.tempo||p.minuto)f.m.min=num(p.tempo||p.minuto); if(p.placar_mandante>pc)f.m._pop='casa'; } }
+  if(view.page==='jogos')renderJogos(); else if(view.page==='detail'){ await carregarDetalhe(view.mid); renderDetail(); } }catch(e){console.warn('vivo',e.message);} }
+setInterval(()=>{ if(LIVE_MODE)atualizarAoVivo(); },30000);
+
+/* INIT */
+(async function init(){ setMode();
+  try{ const vivo=await apiGet('/ao-vivo'); LIVE_MODE=true; MODE_MSG='';
+    const arr=Array.isArray(vivo)?vivo:(vivo.partidas||[]);
+    for(const k of ORDEM_COMP){ const id=COMP_IDS[k]; if(!id)continue; const js=arr.filter(p=>p.campeonato&&String(p.campeonato.campeonato_id)===String(id)).map(mapLista); if(js.length)STORE[k]=Object.assign(STORE[k]||{},{jogos:js}); }
+  }catch(e){ LIVE_MODE=false; MODE_MSG=location.protocol==='file:'?'abra publicado na web p/ dados reais':'API não configurada'; }
+  setMode(); go('index');
+})();
+</script>
+</body>
+</html>
